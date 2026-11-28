@@ -619,6 +619,11 @@ footer {
 .picker-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-bottom:12px; }
 .picker-item { display:flex !important; grid-template-columns:auto 1fr; align-items:center; gap:7px !important; padding:7px; background:#10203c; border-radius:7px; }
 .picker-item input { width:auto; }
+.balance-tools { display:grid; grid-template-columns:minmax(180px,1fr) auto; gap:10px; align-items:end; margin:12px 0; padding:12px; border:1px solid #34518a; border-radius:9px; background:#0b1931; }
+.balance-tools label { display:grid; gap:6px; color:#b8c8e1; font-size:12px; }
+.balance-tools select { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:8px; background:#09152b; color:white; }
+.balance-result { color:var(--cyan); font-size:12px; margin:8px 0 12px; }
+@media(max-width:600px){.balance-tools{grid-template-columns:1fr;} }
 .player-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
 @media(max-width:600px) { .admin-form { grid-template-columns:1fr; } .admin-form .wide { grid-column:auto; } .picker-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-row { align-items:flex-start; flex-direction:column; } }
 
@@ -1009,6 +1014,20 @@ header { background:rgba(2,9,28,.88); border-bottom:1px solid #4779bb66; box-sha
           <label>Счёт жёлтых<input id="blueScore" type="number" min="0" step="1" required></label>
           <label>Игрок матча<select id="playerOfMatch"><option value="">Не выбран</option></select></label>
           <div class="wide roster-picker">
+            <h4>👥 Участники матча</h4>
+            <p class="admin-hint">Отметь тех, кто будет играть. Затем сайт распределит их на две равные команды. После распределения составы можно вручную изменить.</p>
+            <div id="participantPicker" class="picker-grid"></div>
+            <div class="balance-tools">
+              <label>Балансировать по показателю
+                <select id="balanceMetric">
+                  <option value="overall">Общая сила (все 6 оценок)</option>
+                  <option value="pac">Скорость</option><option value="sho">Удар</option><option value="pas">Пас</option>
+                  <option value="dri">Дриблинг</option><option value="def">Защита</option><option value="phy">Физика</option>
+                </select>
+              </label>
+              <button class="primary-btn" id="balanceTeamsBtn" type="button">⚖ СБАЛАНСИРОВАТЬ</button>
+            </div>
+            <div id="balanceResult" class="balance-result" aria-live="polite"></div>
             <h4>🔴 Красная команда</h4><div id="redPicker" class="picker-grid"></div>
             <h4>🟡 Жёлтая команда</h4><div id="bluePicker" class="picker-grid"></div>
           </div>
@@ -1121,6 +1140,7 @@ function renderAdmin() {
   $("adminMatches").innerHTML=matches.length?matches.map(m=>`<div class="admin-row"><span>${formatDate(m.match_date)} · ${m.red_score} : ${m.blue_score}</span><button class="danger-btn" type="button" onclick="deleteMatch(${m.id})">Удалить</button></div>`).join(""):`<div class="empty-state">Матчей пока нет.</div>`;
   const opts=players.map(p=>`<option value="${p.id}">${escapeHTML(p.name)}</option>`).join("");
   $("playerOfMatch").innerHTML=`<option value="">Не выбран</option>${opts}`;
+  $("participantPicker").innerHTML=players.map(p=>`<label class="picker-item"><input type="checkbox" value="${p.id}" checked><span>${escapeHTML(p.name)} · ${getOVR(p)}</span></label>`).join("")||`<span class="admin-hint">Сначала добавь игроков.</span>`;
   const picker=team=>$(team+"Picker").innerHTML=players.map(p=>`<label class="picker-item"><input type="checkbox" value="${p.id}"><span>${escapeHTML(p.name)}</span></label>`).join("")||`<span class="admin-hint">Сначала добавь игроков.</span>`;
   picker("red"); picker("blue");
 }
@@ -1191,6 +1211,44 @@ window.editPlayer=id=>{
   openPlayerModal(player);
 };
 window.deletePlayer=async id=>{if(!isAdmin||!confirm("Удалить игрока? Если он уже участвовал в матчах, база может запретить удаление."))return;const {error}=await db.from("players").delete().eq("id",id);if(error){showMessage("Не удалось удалить игрока. Возможно, он уже связан с историей матчей. Ошибка: "+error.message);return;}await loadData();};
+
+function balanceSelectedPlayers() {
+  const ids=[...$("participantPicker").querySelectorAll("input:checked")].map(x=>Number(x.value));
+  if(ids.length<2){showMessage("Отметь минимум двух участников матча.");return;}
+  const metric=$("balanceMetric").value;
+  const value=p=>metric==="overall"?getOVR(p):Number(p[metric]||0);
+  const selected=ids.map(id=>players.find(p=>p.id===id)).filter(Boolean);
+  const targetA=Math.ceil(selected.length/2), targetB=Math.floor(selected.length/2);
+  // Repeated greedy starts plus pairwise swaps minimize the difference in team totals.
+  let best=null, bestDiff=Infinity;
+  for(let attempt=0;attempt<700;attempt++){
+    const ordered=[...selected].sort((a,b)=>value(b)-value(a) || (Math.random()-.5));
+    const red=[],yellow=[];let redSum=0,yellowSum=0;
+    for(const player of ordered){
+      const redHasRoom=red.length<targetA, yellowHasRoom=yellow.length<targetB;
+      if(!yellowHasRoom || (redHasRoom && redSum<=yellowSum)){red.push(player);redSum+=value(player);}
+      else{yellow.push(player);yellowSum+=value(player);}
+    }
+    let improved=true;
+    while(improved){improved=false;
+      for(let i=0;i<red.length&&!improved;i++)for(let j=0;j<yellow.length&&!improved;j++){
+        const nextDiff=Math.abs((redSum-value(red[i])+value(yellow[j]))-(yellowSum-value(yellow[j])+value(red[i])));
+        if(nextDiff+1e-9<Math.abs(redSum-yellowSum)){
+          redSum+=value(yellow[j])-value(red[i]);yellowSum+=value(red[i])-value(yellow[j]);
+          [red[i],yellow[j]]=[yellow[j],red[i]];improved=true;
+        }
+      }
+    }
+    const diff=Math.abs(redSum-yellowSum);
+    if(diff<bestDiff){bestDiff=diff;best={red:[...red],yellow:[...yellow],redSum,yellowSum};}
+    if(bestDiff===0)break;
+  }
+  const apply=(team,list)=>{const chosen=new Set(list.map(p=>String(p.id)));$(team+"Picker").querySelectorAll("input").forEach(input=>input.checked=chosen.has(input.value));};
+  apply("red",best.red);apply("blue",best.yellow);
+  const label=metric==="overall"?"общей силе":({pac:"скорости",sho:"удару",pas:"пасу",dri:"дриблингу",def:"защите",phy:"физике"})[metric];
+  $("balanceResult").textContent=`Готово: ${best.red.length} × ${best.yellow.length}. Сумма оценок по ${label}: ${best.redSum.toFixed(1)} против ${best.yellowSum.toFixed(1)} (разница ${bestDiff.toFixed(1)}).`;
+}
+$("balanceTeamsBtn").addEventListener("click",balanceSelectedPlayers);
 
 $("matchForm").addEventListener("submit",async e=>{
   e.preventDefault();if(!isAdmin)return;
