@@ -1,0 +1,1258 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOOTBALL ELITE | League</title>
+
+<style>
+:root {
+  --bg: #050b1b;
+  --panel: #0d1830;
+  --panel2: #122342;
+  --line: #24395e;
+  --blue: #287cff;
+  --cyan: #41caff;
+  --purple: #855cff;
+  --text: #f3f6ff;
+  --muted: #91a4c5;
+  --green: #38d99b;
+  --gold: #f5c45c;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(ellipse at 50% -20%, #193c78 0%, transparent 55%),
+    radial-gradient(ellipse at 100% 50%, #111d43 0%, transparent 45%),
+    var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.container {
+  width: min(1200px, calc(100% - 32px));
+  margin: auto;
+}
+
+/* HEADER */
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(5, 11, 27, .94);
+  backdrop-filter: blur(15px);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.logo-icon {
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #287cff, #855cff);
+  box-shadow: 0 0 24px #287cff66;
+  font-size: 23px;
+}
+
+.logo span {
+  color: var(--cyan);
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.nav-btn {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 11px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  transition: .2s;
+}
+
+.nav-btn:hover,
+.nav-btn.active {
+  color: white;
+  background: #1b3156;
+}
+
+.nav-btn.active {
+  box-shadow: inset 0 -2px var(--cyan);
+}
+
+/* HERO */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin-top: 32px;
+  padding: 48px;
+  border: 1px solid #34518a;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 85% 50%, #285caa55, transparent 35%),
+    linear-gradient(110deg, #102750, #101a39 65%, #1a1740);
+}
+
+.hero:after {
+  content: "✦";
+  position: absolute;
+  right: 7%;
+  top: -50px;
+  font-size: 290px;
+  color: #ffffff09;
+  pointer-events: none;
+}
+
+.hero-label {
+  display: inline-block;
+  color: var(--cyan);
+  font-size: 11px;
+  letter-spacing: 3px;
+  font-weight: bold;
+  margin-bottom: 16px;
+}
+
+.hero h1 {
+  font-size: clamp(32px, 5vw, 58px);
+  line-height: 1.05;
+  max-width: 700px;
+  text-transform: uppercase;
+  font-weight: 900;
+}
+
+.hero h1 span {
+  color: var(--cyan);
+}
+
+.hero p {
+  color: #b6c8e9;
+  margin-top: 17px;
+  line-height: 1.6;
+  max-width: 530px;
+  font-size: 14px;
+}
+
+.hero-bottom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+
+.primary-btn {
+  border: 0;
+  padding: 13px 22px;
+  border-radius: 8px;
+  color: white;
+  font-weight: bold;
+  background: linear-gradient(110deg, #287cff, #6558ec);
+  box-shadow: 0 5px 25px #287cff44;
+}
+
+.primary-btn:hover {
+  filter: brightness(1.15);
+}
+
+.secondary-btn {
+  border: 1px solid #5976aa;
+  background: #ffffff0b;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 8px;
+}
+
+/* SECTIONS */
+
+.page {
+  display: none;
+  padding: 35px 0 70px;
+  animation: appear .3s ease;
+}
+
+.page.active {
+  display: block;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.section-title {
+  margin-bottom: 24px;
+}
+
+.section-title small {
+  color: var(--cyan);
+  font-size: 10px;
+  letter-spacing: 3px;
+  font-weight: bold;
+}
+
+.section-title h2 {
+  font-size: 27px;
+  margin-top: 8px;
+}
+
+.section-title p {
+  color: var(--muted);
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+/* STATS */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin: 25px 0 35px;
+}
+
+.stat-card {
+  background: linear-gradient(145deg, #142747, #0d1830);
+  border: 1px solid var(--line);
+  padding: 22px;
+  border-radius: 13px;
+}
+
+.stat-card .icon {
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+
+.stat-card strong {
+  display: block;
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.stat-card span {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+  display: block;
+}
+
+/* PANELS */
+
+.panel {
+  background: linear-gradient(145deg, #111f3a, #0b152a);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 23px;
+}
+
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.panel-heading h3 {
+  font-size: 16px;
+}
+
+.text-link {
+  border: 0;
+  background: transparent;
+  color: var(--cyan);
+  font-size: 12px;
+}
+
+/* MATCHES */
+
+.match-list {
+  display: grid;
+  gap: 13px;
+}
+
+.match-card {
+  background: #101f3a;
+  border: 1px solid #273c60;
+  padding: 18px;
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 15px;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.team.right {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.team-badge {
+  width: 39px;
+  height: 39px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.red-badge {
+  background: linear-gradient(135deg, #e84c63, #8b1838);
+}
+
+.blue-badge {
+  background: linear-gradient(135deg, #287cff, #263baf);
+}
+
+.score {
+  text-align: center;
+  min-width: 80px;
+}
+
+.score strong {
+  font-size: 25px;
+  letter-spacing: 4px;
+}
+
+.score small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 5px;
+}
+
+.empty-state {
+  color: var(--muted);
+  text-align: center;
+  padding: 35px 15px;
+  border: 1px dashed #344a70;
+  border-radius: 12px;
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+/* PLAYERS */
+
+.players-toolbar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.search {
+  flex: 1;
+  min-width: 200px;
+  background: #101f3a;
+  border: 1px solid var(--line);
+  color: white;
+  padding: 12px 15px;
+  border-radius: 8px;
+  outline: none;
+}
+
+.search:focus {
+  border-color: var(--cyan);
+}
+
+.player-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+}
+
+.player-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #203b69, #101a35 70%);
+  border: 1px solid #38517e;
+  border-radius: 13px;
+  padding: 18px;
+  transition: .2s;
+}
+
+.player-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--cyan);
+}
+
+.player-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.ovr {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--gold);
+}
+
+.ovr small {
+  display: block;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 2px;
+}
+
+.player-avatar {
+  width: 77px;
+  height: 77px;
+  border-radius: 50%;
+  margin: 5px auto 13px;
+  background: linear-gradient(135deg, #4a8dff, #7955e9);
+  border: 3px solid #a6caff66;
+  display: grid;
+  place-items: center;
+  font-size: 29px;
+  font-weight: bold;
+}
+
+.player-name {
+  font-weight: bold;
+  font-size: 16px;
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.player-position {
+  color: var(--cyan);
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin-bottom: 17px;
+}
+
+.player-ratings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 16px;
+}
+
+.rating-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #b8c8e1;
+  border-bottom: 1px solid #ffffff12;
+  padding-bottom: 5px;
+}
+
+.rating-item b {
+  color: white;
+}
+
+/* TEAMS */
+
+.teams-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.squad {
+  border-radius: 14px;
+  padding: 22px;
+  background: #111e37;
+  border: 1px solid var(--line);
+}
+
+.squad.red {
+  border-top: 3px solid #f04e69;
+}
+
+.squad.blue {
+  border-top: 3px solid #388aff;
+}
+
+.squad h3 {
+  margin-bottom: 18px;
+}
+
+.squad-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-bottom: 1px solid #ffffff12;
+  color: #d7e3f7;
+  font-size: 13px;
+}
+
+.squad-row:last-child {
+  border: 0;
+}
+
+.squad-row small {
+  color: var(--muted);
+}
+
+/* TABLE */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 500px;
+}
+
+th, td {
+  text-align: left;
+  padding: 15px 12px;
+  border-bottom: 1px solid #253754;
+  font-size: 13px;
+}
+
+th {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+td {
+  color: #e4edff;
+}
+
+.rank {
+  color: var(--cyan);
+  font-weight: bold;
+}
+
+/* ADMIN */
+
+.admin-note {
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px solid #725cbd;
+  background: linear-gradient(130deg, #251d4c, #111e39);
+  line-height: 1.7;
+  color: #c8d5ef;
+}
+
+.admin-note h3 {
+  color: white;
+  margin-bottom: 10px;
+}
+
+/* FOOTER */
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 25px 0;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* MOBILE */
+
+@media(max-width: 850px) {
+  .header-inner {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px 0;
+  }
+
+  nav {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .nav-btn {
+    padding: 9px 10px;
+  }
+
+  .player-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media(max-width: 550px) {
+  .hero {
+    padding: 28px 22px;
+  }
+
+  .player-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .player-card {
+    padding: 12px 9px;
+  }
+
+  .player-avatar {
+    width: 59px;
+    height: 59px;
+    font-size: 22px;
+  }
+
+  .player-name {
+    font-size: 13px;
+  }
+
+  .player-ratings {
+    gap: 7px;
+  }
+
+  .rating-item {
+    font-size: 10px;
+  }
+
+  .teams-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .match-card {
+    gap: 5px;
+    padding: 12px 7px;
+  }
+
+  .team {
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  .team-badge {
+    width: 29px;
+    height: 29px;
+    font-size: 13px;
+  }
+
+  .score {
+    min-width: 60px;
+  }
+
+  .score strong {
+    font-size: 20px;
+  }
+
+  .stat-card {
+    padding: 15px;
+  }
+
+  .stat-card strong {
+    font-size: 24px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="container header-inner">
+
+    <div class="logo">
+      <div class="logo-icon">⚽</div>
+      FOOTBALL <span>ELITE</span>
+    </div>
+
+    <nav>
+      <button class="nav-btn active" data-page="home">Главная</button>
+      <button class="nav-btn" data-page="players">Игроки</button>
+      <button class="nav-btn" data-page="matches">Матчи</button>
+      <button class="nav-btn" data-page="teams">Команды</button>
+      <button class="nav-btn" data-page="stats">Статистика</button>
+      <button class="nav-btn" data-page="admin">Админ</button>
+    </nav>
+
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- HOME -->
+
+  <section class="page active" id="home">
+
+    <div class="hero">
+
+      <div class="hero-label">AMATEUR FOOTBALL LEAGUE</div>
+
+      <h1>
+        THE GAME<br>
+        <span>STARTS HERE</span>
+      </h1>
+
+      <p>
+        Единая футбольная платформа.
+        Игроки, матчи, результаты и статистика.
+        Каждая игра — новая история.
+      </p>
+
+      <div class="hero-bottom">
+        <button class="primary-btn" onclick="showPage('matches')">
+          РЕЗУЛЬТАТЫ МАТЧЕЙ →
+        </button>
+
+        <button class="secondary-btn" onclick="showPage('players')">
+          ИГРОКИ
+        </button>
+      </div>
+
+    </div>
+
+    <div class="stats-grid">
+
+      <div class="stat-card">
+        <div class="icon">👥</div>
+        <strong id="totalPlayers">0</strong>
+        <span>Игроков</span>
+      </div>
+
+      <div class="stat-card">
+        <div class="icon">⚽</div>
+        <strong id="totalMatches">0</strong>
+        <span>Сыграно матчей</span>
+      </div>
+
+      <div class="stat-card">
+        <div class="icon">🏆</div>
+        <strong id="totalWins">0</strong>
+        <span>Побед красных</span>
+      </div>
+
+      <div class="stat-card">
+        <div class="icon">📊</div>
+        <strong id="averageRating">—</strong>
+        <span>Средний рейтинг</span>
+      </div>
+
+    </div>
+
+    <div class="panel">
+
+      <div class="panel-heading">
+        <h3>Последние матчи</h3>
+        <button class="text-link" onclick="showPage('matches')">
+          Все матчи →
+        </button>
+      </div>
+
+      <div id="homeMatches" class="match-list"></div>
+
+    </div>
+
+  </section>
+
+  <!-- PLAYERS -->
+
+  <section class="page" id="players">
+
+    <div class="section-title">
+      <small>THE SQUAD</small>
+      <h2>Игроки</h2>
+      <p>Карточки футболистов и индивидуальные характеристики.</p>
+    </div>
+
+    <div class="players-toolbar">
+      <input
+        class="search"
+        id="playerSearch"
+        type="search"
+        placeholder="Поиск игрока..."
+      >
+    </div>
+
+    <div class="player-grid" id="playerGrid"></div>
+
+  </section>
+
+  <!-- MATCHES -->
+
+  <section class="page" id="matches">
+
+    <div class="section-title">
+      <small>GAME HISTORY</small>
+      <h2>Матчи</h2>
+      <p>История игр и общие результаты команд.</p>
+    </div>
+
+    <div id="allMatches" class="match-list"></div>
+
+  </section>
+
+  <!-- TEAMS -->
+
+  <section class="page" id="teams">
+
+    <div class="section-title">
+      <small>TEAM LINEUP</small>
+      <h2>Распределение команд</h2>
+      <p>Составы на предстоящую или уже сыгранную встречу.</p>
+    </div>
+
+    <div class="teams-grid">
+
+      <div class="squad red">
+        <h3>🔴 КРАСНАЯ КОМАНДА</h3>
+        <div id="redSquad"></div>
+      </div>
+
+      <div class="squad blue">
+        <h3>🔵 СИНЯЯ КОМАНДА</h3>
+        <div id="blueSquad"></div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- STATS -->
+
+  <section class="page" id="stats">
+
+    <div class="section-title">
+      <small>SEASON OVERVIEW</small>
+      <h2>Статистика</h2>
+      <p>Общие результаты и показатели игроков.</p>
+    </div>
+
+    <div class="panel">
+
+      <div class="panel-heading">
+        <h3>Рейтинг игроков</h3>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Место</th>
+              <th>Игрок</th>
+              <th>OVR</th>
+              <th>Матчи</th>
+              <th>Победы</th>
+            </tr>
+          </thead>
+
+          <tbody id="ratingTable"></tbody>
+        </table>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ADMIN -->
+
+  <section class="page" id="admin">
+
+    <div class="section-title">
+      <small>MANAGEMENT</small>
+      <h2>Панель администратора</h2>
+      <p>Управление футбольной лигой.</p>
+    </div>
+
+    <div class="admin-note">
+
+      <h3>🔐 Административная панель</h3>
+
+      Сейчас это демонстрационный интерфейс.
+      На следующем этапе подключим Supabase и сделаем
+      полноценную авторизацию администратора.
+
+      Только администратор сможет:
+      <br><br>
+
+      • Добавлять и удалять игроков.<br>
+      • Изменять характеристики игроков.<br>
+      • Формировать составы команд.<br>
+      • Записывать результаты матчей.<br>
+      • Вести историю игр и статистику.<br>
+
+      <br>
+      Остальные пользователи смогут только просматривать сайт.
+
+    </div>
+
+  </section>
+
+</main>
+
+<footer>
+  <div class="container">
+    FOOTBALL ELITE © 2026 | AMATEUR FOOTBALL LEAGUE
+  </div>
+</footer>
+
+<script>
+
+/* ===================================
+   ДАННЫЕ ДЛЯ ДЕМОНСТРАЦИИ
+   Позже подключим Supabase
+=================================== */
+
+const players = [
+  {
+    name: "Игрок 01",
+    position: "MID",
+    pac: 80, sho: 78, pas: 82,
+    dri: 79, def: 65, phy: 76,
+    matches: 0, wins: 0
+  },
+  {
+    name: "Игрок 02",
+    position: "ATT",
+    pac: 87, sho: 85, pas: 75,
+    dri: 84, def: 45, phy: 78,
+    matches: 0, wins: 0
+  },
+  {
+    name: "Игрок 03",
+    position: "DEF",
+    pac: 72, sho: 60, pas: 75,
+    dri: 67, def: 85, phy: 88,
+    matches: 0, wins: 0
+  },
+  {
+    name: "Игрок 04",
+    position: "GK",
+    pac: 65, sho: 50, pas: 70,
+    dri: 60, def: 88, phy: 86,
+    matches: 0, wins: 0
+  }
+];
+
+const matches = [];
+
+const redTeam = [];
+const blueTeam = [];
+
+/* ===================================
+   РАСЧЁТ ОБЩЕГО РЕЙТИНГА
+=================================== */
+
+function getOVR(p) {
+  return Math.round(
+    (p.pac + p.sho + p.pas +
+     p.dri + p.def + p.phy) / 6
+  );
+}
+
+/* ===================================
+   КАРТОЧКИ ИГРОКОВ
+=================================== */
+
+function renderPlayers(filter = "") {
+
+  const grid = document.getElementById("playerGrid");
+
+  const filtered = players.filter(p =>
+    p.name.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  if (!filtered.length) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        Игроки не найдены.
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => `
+
+    <div class="player-card">
+
+      <div class="player-top">
+        <div class="ovr">
+          ${getOVR(p)}
+          <small>OVR</small>
+        </div>
+      </div>
+
+      <div class="player-avatar">
+        ${p.name.charAt(0)}
+      </div>
+
+      <div class="player-name">${escapeHTML(p.name)}</div>
+
+      <div class="player-position">${escapeHTML(p.position)}</div>
+
+      <div class="player-ratings">
+
+        ${rating("PAC", p.pac)}
+        ${rating("SHO", p.sho)}
+        ${rating("PAS", p.pas)}
+        ${rating("DRI", p.dri)}
+        ${rating("DEF", p.def)}
+        ${rating("PHY", p.phy)}
+
+      </div>
+
+    </div>
+
+  `).join("");
+
+}
+
+function rating(label, value) {
+  return `
+    <div class="rating-item">
+      <span>${label}</span>
+      <b>${value}</b>
+    </div>
+  `;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+/* ===================================
+   МАТЧИ
+=================================== */
+
+function matchHTML(m) {
+
+  return `
+
+    <div class="match-card">
+
+      <div class="team">
+        <div class="team-badge red-badge">R</div>
+        <b>Красные</b>
+      </div>
+
+      <div class="score">
+        <strong>${m.red} : ${m.blue}</strong>
+        <small>${escapeHTML(m.date)}</small>
+      </div>
+
+      <div class="team right">
+        <b>Синие</b>
+        <div class="team-badge blue-badge">B</div>
+      </div>
+
+    </div>
+
+  `;
+
+}
+
+function renderMatches() {
+
+  const html = matches.length
+    ? matches.slice().reverse().map(matchHTML).join("")
+    : `<div class="empty-state">
+        Пока нет сыгранных матчей.<br>
+        Результаты появятся после добавления первой игры.
+       </div>`;
+
+  document.getElementById("allMatches").innerHTML = html;
+
+  document.getElementById("homeMatches").innerHTML =
+    matches.length
+      ? matches.slice(-3).reverse().map(matchHTML).join("")
+      : `<div class="empty-state">Матчи пока не добавлены.</div>`;
+
+}
+
+/* ===================================
+   СОСТАВЫ
+=================================== */
+
+function renderSquads() {
+
+  function rows(list) {
+
+    return list.length
+      ? list.map(name => `
+          <div class="squad-row">
+            <span>${escapeHTML(name)}</span>
+            <small>Игрок</small>
+          </div>
+        `).join("")
+      : `<div class="empty-state">Состав пока не сформирован.</div>`;
+
+  }
+
+  document.getElementById("redSquad").innerHTML =
+    rows(redTeam);
+
+  document.getElementById("blueSquad").innerHTML =
+    rows(blueTeam);
+
+}
+
+/* ===================================
+   СТАТИСТИКА
+=================================== */
+
+function renderStats() {
+
+  const sorted = [...players].sort(
+    (a, b) => getOVR(b) - getOVR(a)
+  );
+
+  document.getElementById("ratingTable").innerHTML =
+    sorted.map((p, index) => `
+
+      <tr>
+        <td class="rank">#${index + 1}</td>
+        <td>${escapeHTML(p.name)}</td>
+        <td><b>${getOVR(p)}</b></td>
+        <td>${p.matches}</td>
+        <td>${p.wins}</td>
+      </tr>
+
+    `).join("");
+
+  document.getElementById("totalPlayers").textContent =
+    players.length;
+
+  document.getElementById("totalMatches").textContent =
+    matches.length;
+
+  document.getElementById("totalWins").textContent =
+    matches.filter(m => m.red > m.blue).length;
+
+  document.getElementById("averageRating").textContent =
+    players.length
+      ? Math.round(
+          players.reduce((sum, p) => sum + getOVR(p), 0)
+          / players.length
+        )
+      : "—";
+
+}
+
+/* ===================================
+   НАВИГАЦИЯ
+=================================== */
+
+function showPage(page) {
+
+  document.querySelectorAll(".page").forEach(el => {
+    el.classList.remove("active");
+  });
+
+  document.querySelectorAll(".nav-btn").forEach(el => {
+    el.classList.remove("active");
+  });
+
+  const target = document.getElementById(page);
+
+  if (!target) return;
+
+  target.classList.add("active");
+
+  const button = document.querySelector(
+    `.nav-btn[data-page="${page}"]`
+  );
+
+  if (button) button.classList.add("active");
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+}
+
+document.querySelectorAll(".nav-btn").forEach(button => {
+
+  button.addEventListener("click", () => {
+    showPage(button.dataset.page);
+  });
+
+});
+
+/* ===================================
+   ПОИСК ИГРОКОВ
+=================================== */
+
+document.getElementById("playerSearch")
+  .addEventListener("input", event => {
+
+    renderPlayers(event.target.value);
+
+  });
+
+/* ===================================
+   ЗАПУСК
+=================================== */
+
+function init() {
+
+  renderPlayers();
+  renderMatches();
+  renderSquads();
+  renderStats();
+
+}
+
+init();
+
+</script>
+
+</body>
+</html>
