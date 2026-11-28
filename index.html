@@ -443,6 +443,7 @@ nav {
   height: 77px;
   border-radius: 50%;
   margin: 5px auto 13px;
+  overflow: hidden;
   background: linear-gradient(135deg, #4a8dff, #7955e9);
   border: 3px solid #a6caff66;
   display: grid;
@@ -674,7 +675,15 @@ footer {
 .team-preview-actions button{min-width:175px}
 @media(max-width:650px){.team-preview-card{padding:16px}.team-preview-grid{grid-template-columns:1fr}.team-preview-head h3{font-size:18px}.team-preview-actions{display:grid;grid-template-columns:1fr}.team-preview-actions button{width:100%}.team-preview-table th,.team-preview-table td{padding:7px 4px;font-size:10px}}
 
-.player-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.player-avatar.has-photo {
+  width: 100%;
+  max-width: 190px;
+  height: 190px;
+  border-radius: 13px;
+  margin: 9px auto 15px;
+}
+.player-avatar.has-photo img { width:100%; height:100%; object-fit:cover; object-position:center 25%; border-radius:10px; display:block; }
+.player-avatar:not(.has-photo) img { width:100%; height:100%; object-fit:cover; border-radius:50%; display:block; }
 @media(max-width:600px) { .admin-form { grid-template-columns:1fr; } .admin-form .wide { grid-column:auto; } .picker-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-row { align-items:flex-start; flex-direction:column; } }
 
 /* MOBILE */
@@ -719,9 +728,17 @@ footer {
   }
 
   .player-avatar {
-    width: 59px;
-    height: 59px;
-    font-size: 22px;
+    width: 77px;
+    height: 77px;
+    border-radius: 50%;
+    font-size: 29px;
+  }
+
+  .player-avatar.has-photo {
+    width: 100%;
+    max-width: 145px;
+    height: 145px;
+    border-radius: 11px;
   }
 
   .player-name {
@@ -1194,7 +1211,7 @@ function renderPlayers(filter="") {
   const filtered=players.filter(p=>p.name.toLowerCase().includes(filter.toLowerCase()));
   $("playerGrid").innerHTML=filtered.length?filtered.map(p=>`
     <div class="player-card"><div class="player-top"><div class="ovr">${getOVR(p)}<small>OVR</small></div></div>
-      <div class="player-avatar">${p.avatar_url?`<img src="${escapeHTML(p.avatar_url)}" alt="">`:escapeHTML(p.name.charAt(0).toUpperCase())}</div>
+      <div class="player-avatar${p.avatar_url?" has-photo":""}">${p.avatar_url?`<img src="${escapeHTML(p.avatar_url)}" alt="">`:escapeHTML(p.name.charAt(0).toUpperCase())}</div>
       <div class="player-name">${escapeHTML(p.name)}</div><div class="player-position">${({MID:"Полузащитник",ATT:"Нападающий",DEF:"Защитник",GK:"Вратарь"})[p.position]||"Игрок"}</div>
       <div class="player-ratings">${rating("СКОРОСТЬ",p.pac)}${rating("УДАР",p.sho)}${rating("ПАС",p.pas)}${rating("ДРИБЛИНГ",p.dri)}${rating("ЗАЩИТА",p.def)}${rating("ФИЗИКА",p.phy)}</div>
     </div>`).join(""):`<div class="empty-state">${players.length?"Игроки не найдены.":"Пока нет добавленных игроков. Первый состав появится после добавления игроков администратором."}</div>`;
