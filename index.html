@@ -1203,7 +1203,7 @@ function statsForPlayer(playerId) {
   let wins=0;
   for(const entry of played){
     const match=matches.find(m=>m.id===entry.match_id); if(!match||match.red_score==null||match.blue_score==null) continue;
-    if((entry.team==="Красные"&&match.red_score>match.blue_score)||(entry.team==="Синие"&&match.blue_score>match.red_score)) wins++;
+    if(((entry.team==="red"||entry.team==="Красные")&&match.red_score>match.blue_score)||((entry.team==="blue"||entry.team==="Синие")&&match.blue_score>match.red_score)) wins++;
   }
   return {matches:played.length,wins};
 }
@@ -1224,7 +1224,7 @@ function renderMatches() {
 function latestSquads() {
   const latest=matches[0]; if(!latest) return {red:[],blue:[]};
   const rows=matchPlayers.filter(x=>x.match_id===latest.id);
-  return {red:rows.filter(x=>x.team==="Красные").map(x=>players.find(p=>p.id===x.player_id)).filter(Boolean),blue:rows.filter(x=>x.team==="Синие").map(x=>players.find(p=>p.id===x.player_id)).filter(Boolean)};
+  return {red:rows.filter(x=>x.team==="red"||x.team==="Красные").map(x=>players.find(p=>p.id===x.player_id)).filter(Boolean),blue:rows.filter(x=>x.team==="blue"||x.team==="Синие").map(x=>players.find(p=>p.id===x.player_id)).filter(Boolean)};
 }
 function renderSquads() {
   const squads=latestSquads();
@@ -1438,7 +1438,7 @@ $("matchForm").addEventListener("submit",async e=>{
   const {data:created,error}=await db.from("matches").insert(payload).select("id").single();
   if(error){showMessage("Не удалось сохранить матч: "+error.message);return;}
   const matchId=created.id;
-  const roster=[...redIds.map(player_id=>({match_id:matchId,player_id,team:"Красные"})),...blueIds.map(player_id=>({match_id:matchId,player_id,team:"Синие"}))];
+  const roster=[...redIds.map(player_id=>({match_id:matchId,player_id,team:"red"})),...blueIds.map(player_id=>({match_id:matchId,player_id,team:"blue"}))];
   const {error:rosterError}=await db.from("match_players").insert(roster);
   if(rosterError){await db.from("matches").delete().eq("id",matchId);showMessage("Не удалось сохранить составы. Матч отменён. Ошибка: "+rosterError.message);return;}
   const attend=roster.map(x=>({match_id:matchId,player_id:x.player_id,present:true}));
