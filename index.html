@@ -374,6 +374,26 @@ nav {
   font-size: 13px;
 }
 
+
+/* EXPANDABLE MATCH HISTORY */
+.match-details { background:#101f3a; border:1px solid #273c60; border-radius:12px; overflow:hidden; }
+.match-details > summary { position:relative; cursor:pointer; list-style:none; border:0; border-radius:0; }
+.match-details > summary::-webkit-details-marker { display:none; }
+.match-details > summary::marker { content:""; }
+.match-open-hint { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:7px; color:#8fa9ce; font-size:10px; padding-top:7px; border-top:1px solid #ffffff12; }
+.match-chevron { display:inline-block; font-size:17px; transition:transform .2s; }
+.match-details[open] > summary .match-chevron { transform:rotate(180deg); }
+.match-rosters-panel { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0 16px 16px; }
+.match-roster-column { min-width:0; background:#0b1728; border:1px solid #263a5b; border-radius:10px; padding:12px; }
+.match-roster-column h4 { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; margin-bottom:9px; }
+.match-roster-column.red h4 { color:#ff7188; }
+.match-roster-column.yellow h4 { color:#f0cb62; }
+.match-roster-column h4 span { color:#b8c8e1; font-size:10px; background:#1b2b45; border-radius:20px; padding:3px 7px; }
+.match-roster-list { display:grid; gap:6px; }
+.match-roster-player { padding:7px 9px; border-radius:7px; background:#14243d; color:#dce8fa; font-size:12px; overflow-wrap:anywhere; }
+.match-roster-empty { color:var(--muted); font-size:11px; padding:7px 2px; }
+@media(max-width:550px) { .match-rosters-panel { grid-template-columns:1fr; padding:0 10px 12px; } .match-open-hint { font-size:9px; } }
+
 /* PLAYERS */
 
 .players-toolbar {
@@ -1216,7 +1236,29 @@ function renderPlayers(filter="") {
       <div class="player-ratings">${rating("СКОРОСТЬ",p.pac)}${rating("УДАР",p.sho)}${rating("ПАС",p.pas)}${rating("ДРИБЛИНГ",p.dri)}${rating("ЗАЩИТА",p.def)}${rating("ФИЗИКА",p.phy)}</div>
     </div>`).join(""):`<div class="empty-state">${players.length?"Игроки не найдены.":"Пока нет добавленных игроков. Первый состав появится после добавления игроков администратором."}</div>`;
 }
-function matchHTML(m) { return `<div class="match-card"><div class="team"><div class="team-badge red-badge">R</div><b>Красные</b></div><div class="score"><strong>${m.red_score??"—"} : ${m.blue_score??"—"}</strong><small>${formatDate(m.match_date)}</small></div><div class="team right"><b>Жёлтые</b><div class="team-badge blue-badge">Y</div></div></div>`; }
+function matchHTML(m) {
+  const roster = matchPlayers.filter(x => String(x.match_id) === String(m.id));
+  const red = roster.filter(x => x.team === "red" || x.team === "Красные");
+  const yellow = roster.filter(x => x.team === "blue" || x.team === "Синие" || x.team === "yellow" || x.team === "Жёлтые");
+  const rosterHTML = (rows, color) => rows.length
+    ? rows.map(row => {
+        const player = players.find(p => String(p.id) === String(row.player_id));
+        return player ? `<div class="match-roster-player">${escapeHTML(player.name)}</div>` : "";
+      }).join("")
+    : `<div class="match-roster-empty">Состав не сохранён</div>`;
+  return `<details class="match-details">
+    <summary class="match-card">
+      <div class="team"><div class="team-badge red-badge">R</div><b>Красные</b></div>
+      <div class="score"><strong>${m.red_score??"—"} : ${m.blue_score??"—"}</strong><small>${formatDate(m.match_date)}</small></div>
+      <div class="team right"><b>Жёлтые</b><div class="team-badge blue-badge">Y</div></div>
+      <span class="match-open-hint">Нажмите, чтобы посмотреть составы <span class="match-chevron">⌄</span></span>
+    </summary>
+    <div class="match-rosters-panel">
+      <div class="match-roster-column red"><h4>🔴 Красная команда <span>${red.length}</span></h4><div class="match-roster-list">${rosterHTML(red,"red")}</div></div>
+      <div class="match-roster-column yellow"><h4>🟡 Жёлтая команда <span>${yellow.length}</span></h4><div class="match-roster-list">${rosterHTML(yellow,"yellow")}</div></div>
+    </div>
+  </details>`;
+}
 function renderMatches() {
   const html=matches.length?matches.map(matchHTML).join(""):`<div class="empty-state">Пока нет сыгранных матчей. Результаты появятся после добавления первой игры.</div>`;
   $("allMatches").innerHTML=html; $("homeMatches").innerHTML=matches.length?matches.slice(0,3).map(matchHTML).join(""):`<div class="empty-state">Матчи пока не добавлены.</div>`;
