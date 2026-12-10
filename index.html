@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="football-elite-build" content="2026-12-contrast-reviewed">
+<meta name="football-elite-build" content="2026-12-outfield-balance">
 <title>FOOTBALL ELITE | League</title>
 
 <style>
@@ -1775,7 +1775,7 @@ footer{color:#4b6180;background:#f7faff;border-color:#d9e5f7}
 
     <div class="panel team-balance-panel">
       <div class="panel-heading"><h3>⚖️ Сбалансировать составы</h3></div>
-      <p class="admin-hint">Отметь игроков, которые участвуют в этой игре. Балансировка распределит только выбранных участников между красной и жёлтой командами.</p>
+      <p class="admin-hint">Отметь игроков, которые участвуют в этой игре. Балансировка распределит выбранных участников между красной и жёлтой командами. При сравнении учитываются средние оценки только полевых игроков.</p>
       <div class="team-participant-toolbar">
         <strong>Участники <span id="teamSelectedCount">0 выбрано</span></strong>
         <div>
@@ -2192,7 +2192,7 @@ function renderTeamParticipantPicker(){
   const hadPrevious=host.querySelectorAll("input").length>0;
   host.innerHTML=players.map(p=>{
     const checked=hadPrevious?previous.has(String(p.id)):true;
-    return `<label class="picker-item"><input type="checkbox" value="${p.id}" ${checked?"checked":""}><span>${escapeHTML(p.name)} · ${displayRating(getOVR(p))}</span></label>`;
+    return `<label class="picker-item"><input type="checkbox" value="${p.id}" ${checked?"checked":""}><span>${escapeHTML(p.name)} · ${isGoalkeeper(p)?"Вратарь":displayRating(getOVR(p))}</span></label>`;
   }).join("")||`<span class="admin-hint">Сначала добавь игроков.</span>`;
   updateTeamSelectedCount();
 }
@@ -2300,76 +2300,125 @@ window.editPlayer=id=>{
 window.deletePlayer=async id=>{if(!isAdmin||!confirm("Удалить игрока? Если он уже участвовал в матчах, база может запретить удаление."))return;const {error}=await db.from("players").delete().eq("id",id);if(error){showMessage("Не удалось удалить игрока. Возможно, он уже связан с историей матчей. Ошибка: "+error.message);return;}await loadData();};
 
 let proposedTeams = null;
-function balanceSelectedPlayers() {
-  const ids=[...$("teamParticipantPicker").querySelectorAll("input:checked")].map(x=>Number(x.value));
-  if(ids.length<2){showMessage("Отметь минимум двух игроков для распределения.");return;}
-  const metric=$("teamBalanceMetric").value;
-  const selected=ids.map(id=>players.find(p=>p.id===id)).filter(Boolean);
-  if(selected.length<2){showMessage("Отметь минимум двух игроков для распределения.");return;}
-  const desired=metric==="overall"?SKILLS:SKILLS.filter(({key})=>key===metric);
-  const comparable=desired.filter(({key})=>selected.every(p=>getSkill(p,key)!==null));
-  if(!comparable.length){
-    showMessage(metric==="stamina"
-      ?"Выносливость пока оценена не у всех выбранных игроков. Выбери другой показатель или заполни оценки."
-      :"Для выбранных игроков нет общих заполненных оценок. Выбери другой показатель или заполни оценки.");
-    return;
+function isGoalkeeper(player) {
+  return ["GK","ВРАТАРЬ","GOALKEEPER"].includes(String(player.position??"").trim().toUpperCase());
+}
+function shuffledPlayers(list) {
+  const shuffled=[...list];
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
   }
-  // An unassessed value is not zero. Balance on the same known metrics for every player.
-  const value=p=>comparable.reduce((sum,{key})=>sum+getSkill(p,key),0);
-  const targetRed=Math.ceil(selected.length/2), targetYellow=Math.floor(selected.length/2);
-  let best=null,bestDiff=Infinity;
-  for(let attempt=0;attempt<900;attempt++){
-    const ordered=[...selected].sort((a,b)=>value(b)-value(a)||(Math.random()-.5));
-    const red=[],yellow=[];let redSum=0,yellowSum=0;
-    for(const player of ordered){
-      const redHasRoom=red.length<targetRed,yellowHasRoom=yellow.length<targetYellow;
-      if(!yellowHasRoom||(redHasRoom&&redSum<=yellowSum)){red.push(player);redSum+=value(player);}
-      else{yellow.push(player);yellowSum+=value(player);}
+  return shuffled;
+}
+function splitForOutfieldBalance(selected, comparable) {
+  const keepers=shuffledPlayers(selected.filter(isGoalkeeper));
+  const field=shuffledPlayers(selected.filter(player=>!isGoalkeeper(player)));
+  if(field.length<2||!comparable.length)return null;
+
+  // Keep the total team sizes even, then spread keepers across the teams.
+  // When keeper counts cannot match, prefer the most even outfield counts.
+  const targetRed=Math.ceil(selected.length/2),targetYellow=selected.length-targetRed;
+  let splits=[],bestKeepers=Infinity,bestField=Infinity;
+  for(let redKeepers=0;redKeepers<=keepers.length;redKeepers++){
+    const yellowKeepers=keepers.length-redKeepers;
+    const redSlots=targetRed-redKeepers,yellowSlots=targetYellow-yellowKeepers;
+    if(redSlots<1||yellowSlots<1)continue;
+    const keeperGap=Math.abs(redKeepers-yellowKeepers),fieldGap=Math.abs(redSlots-yellowSlots);
+    if(keeperGap<bestKeepers||(keeperGap===bestKeepers&&fieldGap<bestField)){
+      bestKeepers=keeperGap;bestField=fieldGap;splits=[];
     }
-    let improved=true;
-    while(improved){improved=false;
-      for(let i=0;i<red.length&&!improved;i++)for(let j=0;j<yellow.length&&!improved;j++){
-        const nextDiff=Math.abs((redSum-value(red[i])+value(yellow[j]))-(yellowSum-value(yellow[j])+value(red[i])));
-        if(nextDiff+1e-9<Math.abs(redSum-yellowSum)){
-          redSum+=value(yellow[j])-value(red[i]);yellowSum+=value(red[i])-value(yellow[j]);
-          [red[i],yellow[j]]=[yellow[j],red[i]];improved=true;
-        }
+    if(keeperGap===bestKeepers&&fieldGap===bestField)splits.push({redKeepers,redSlots,yellowSlots});
+  }
+  if(!splits.length)return null;
+
+  const values=field.map(p=>comparable.reduce((sum,{key})=>sum+getSkill(p,key),0));
+  const total=values.reduce((sum,value)=>sum+value,0);
+  // One representative for each reachable rating sum and player count.
+  const largestRed=Math.max(...splits.map(({redSlots})=>redSlots));
+  const states=Array.from({length:largestRed+1},()=>new Map());
+  states[0].set(0,null);
+  for(let i=0;i<values.length;i++){
+    for(let n=Math.min(i+1,largestRed);n>=1;n--){
+      for(const [sum,path] of states[n-1]){
+        const nextSum=sum+values[i];
+        if(!states[n].has(nextSum))states[n].set(nextSum,{i,path});
       }
     }
-    const diff=Math.abs(redSum-yellowSum);
-    if(diff<bestDiff){bestDiff=diff;best={red:[...red],yellow:[...yellow]};}
-    if(bestDiff===0)break;
   }
-  proposedTeams={...best, metric, balancedKeys:comparable.map(({key})=>key)};
+
+  let best=null,bestDiff=Infinity,equalChoices=0;
+  for(const split of splits){
+    for(const [redSum,path] of states[split.redSlots]){
+      const yellowSum=total-redSum;
+      const diff=Math.abs(redSum*split.yellowSlots-yellowSum*split.redSlots)/(split.redSlots*split.yellowSlots);
+      if(diff+1e-9<bestDiff){bestDiff=diff;best=null;equalChoices=0;}
+      if(Math.abs(diff-bestDiff)<=1e-9&&Math.random()<1/(++equalChoices))best={split,path};
+    }
+  }
+  if(!best)return null;
+  const redIndices=new Set();
+  for(let path=best.path;path;path=path.path)redIndices.add(path.i);
+  return {
+    red:[...field.filter((_,i)=>redIndices.has(i)),...keepers.slice(0,best.split.redKeepers)],
+    yellow:[...field.filter((_,i)=>!redIndices.has(i)),...keepers.slice(best.split.redKeepers)]
+  };
+}
+function balanceSelectedPlayers() {
+  const ids=new Set([...$("teamParticipantPicker").querySelectorAll("input:checked")].map(x=>String(x.value)));
+  const selected=players.filter(p=>ids.has(String(p.id)));
+  if(selected.length<2){showMessage("Отметь минимум двух игроков для распределения.");return;}
+  const field=selected.filter(p=>!isGoalkeeper(p));
+  if(field.length<2){showMessage("Нужно хотя бы по одному полевому игроку в каждой команде. Вратари в расчёт не входят.");return;}
+  const metric=$("teamBalanceMetric").value;
+  const desired=metric==="overall"?SKILLS:SKILLS.filter(({key})=>key===metric);
+  const comparable=desired.filter(({key})=>field.every(p=>getSkill(p,key)!==null));
+  if(!comparable.length){
+    showMessage(metric==="stamina"
+      ?"Выносливость пока оценена не у всех выбранных полевых. Выбери другой показатель или заполни оценки."
+      :"У выбранных полевых игроков нет общих заполненных оценок. Выбери другой показатель или заполни оценки.");
+    return;
+  }
+  const split=splitForOutfieldBalance(selected,comparable);
+  if(!split){showMessage("Не удалось распределить полевых игроков между двумя командами.");return;}
+  proposedTeams={...split,metric,balancedKeys:comparable.map(({key})=>key)};
   renderTeamPreview();
   $("teamPreviewModal").classList.remove("hidden");
 }
+function outfieldAverages(list,balancedKeys) {
+  const base=list.filter(p=>!isGoalkeeper(p));
+  const average=keys=>{
+    if(!base.length||!keys.length)return null;
+    const values=base.flatMap(p=>keys.map(key=>getSkill(p,key)));
+    return values.includes(null)?null:values.reduce((sum,n)=>sum+n,0)/values.length;
+  };
+  return {
+    count:base.length, keepers:list.length-base.length,
+    overall:average(balancedKeys),
+    skills:Object.fromEntries(SKILLS.map(({key})=>[key,average([key])]))
+  };
+}
 function renderTeamPreview(){
   if(!proposedTeams)return;
-  const sums=list=>Object.fromEntries(SKILLS.map(({key})=>{
-    const values=list.map(p=>getSkill(p,key));
-    return [key,values.includes(null)?null:values.reduce((sum,n)=>sum+n,0)];
-  }));
-  const redSums=sums(proposedTeams.red),yellowSums=sums(proposedTeams.yellow);
-  const metric=proposedTeams.metric;
+  const {red,yellow,metric,balancedKeys}=proposedTeams;
+  const redAvg=outfieldAverages(red,balancedKeys),yellowAvg=outfieldAverages(yellow,balancedKeys);
   const metricName=metric==="overall"?"общим заполненным характеристикам":SKILLS.find(x=>x.key===metric)?.after;
-  const dropped=metric==="overall"&&proposedTeams.balancedKeys.length<SKILLS.length
-    ?" В расчёт общего баланса вошли только показатели с оценкой у каждого участника.":"";
-  const card=(list,color,title,teamSums)=>`<section class="team-preview-team ${color}">
-    <div class="team-preview-team-head"><div class="team-preview-team-title">${title}</div><div class="team-preview-count">${list.length} игроков</div></div>
-    <div class="team-preview-roster">${list.map(p=>`<div class="team-preview-player"><div class="team-preview-avatar">${p.avatar_url?`<img src="${escapeHTML(p.avatar_url)}" alt="">`:escapeHTML((p.name||"?").trim().charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="team-preview-player-name">${escapeHTML(p.name)}</div><div class="team-preview-player-position">${escapeHTML(({MID:"Полузащитник",ATT:"Нападающий",DEF:"Защитник",GK:"Вратарь"})[p.position]||"Позиция не указана")}</div></div></div>`).join("")}</div>
-    <div class="team-preview-metrics">${SKILLS.map(({key,label})=>`<div class="team-preview-metric"><strong>${displayRating(teamSums[key])}</strong><span>${label.toUpperCase()}</span></div>`).join("")}</div>
+  const dropped=metric==="overall"&&balancedKeys.length<SKILLS.length
+    ?" Для общего баланса взяты только показатели с оценкой у всех выбранных полевых.":"";
+  const fmt=n=>n===null?"—":displayRating(Math.round(n*100)/100);
+  const card=(list,color,title,avg)=>`<section class="team-preview-team ${color}">
+    <div class="team-preview-team-head"><div class="team-preview-team-title">${title}</div><div class="team-preview-count">Полевых: ${avg.count} · Вратарей: ${avg.keepers}</div></div>
+    <div class="team-preview-roster">${list.map(p=>`<div class="team-preview-player"><div class="team-preview-avatar">${p.avatar_url?`<img src="${escapeHTML(p.avatar_url)}" alt="">`:escapeHTML((p.name||"?").trim().charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="team-preview-player-name">${escapeHTML(p.name)}</div><div class="team-preview-player-position">${escapeHTML(isGoalkeeper(p)?"Вратарь":({MID:"Полузащитник",ATT:"Нападающий",DEF:"Защитник"})[p.position]||"Позиция не указана")}</div></div></div>`).join("")}</div>
+    <div class="team-preview-metrics">${SKILLS.map(({key,label})=>`<div class="team-preview-metric"><strong>${fmt(avg.skills[key])}</strong><span>${label.toUpperCase()}</span></div>`).join("")}</div>
   </section>`;
-  const rows=SKILLS.map(({key,label})=>{
-    const red=redSums[key], yellow=yellowSums[key];
-    return `<tr><td>${label}</td><td>${displayRating(red)}</td><td>${displayRating(yellow)}</td><td class="team-preview-diff">${red===null||yellow===null?"—":Math.abs(red-yellow)}</td></tr>`;
-  }).join("");
-  $("teamPreviewBoard").innerHTML=`<div class="team-preview-grid">${card(proposedTeams.red,"red","🔴 КРАСНЫЕ",redSums)}${card(proposedTeams.yellow,"yellow","🟡 ЖЁЛТЫЕ",yellowSums)}</div>
-    <div class="team-preview-compare"><div class="team-preview-compare-title">⚖️ СРАВНЕНИЕ КОМАНД · СУММА ХАРАКТЕРИСТИК</div><div style="overflow-x:auto"><table class="team-preview-table"><thead><tr><th>Показатель</th><th>Красные</th><th>Жёлтые</th><th>Разница</th></tr></thead><tbody>${rows}</tbody></table></div><div class="team-preview-note">Баланс по ${metricName}.${dropped} В таблице — суммы по командам. Прочерк означает, что есть участник без оценки.</div></div>`;
+  const row=(label,a,b)=>`<tr><td>${label}</td><td>${fmt(a)}</td><td>${fmt(b)}</td><td class="team-preview-diff">${a===null||b===null?"—":fmt(Math.abs(a-b))}</td></tr>`;
+  const rows=(metric==="overall"?row("Общий рейтинг",redAvg.overall,yellowAvg.overall):"")+SKILLS.map(({key,label})=>row(label,redAvg.skills[key],yellowAvg.skills[key])).join("");
+  $("teamPreviewBoard").innerHTML=`<div class="team-preview-grid">${card(red,"red","🔴 КРАСНЫЕ",redAvg)}${card(yellow,"yellow","🟡 ЖЁЛТЫЕ",yellowAvg)}</div>
+    <div class="team-preview-compare"><div class="team-preview-compare-title">⚖️ СРАВНЕНИЕ КОМАНД · СРЕДНИЕ ОЦЕНКИ ПОЛЕВЫХ</div><div style="overflow-x:auto"><table class="team-preview-table"><thead><tr><th>Показатель</th><th>Красные</th><th>Жёлтые</th><th>Разница</th></tr></thead><tbody>${rows}</tbody></table></div><div class="team-preview-note">Баланс по ${metricName}.${dropped} Вратари в составах, но их оценки не входят в сравнение. Прочерк означает, что показатель не оценён у кого-то из полевых.</div></div>`;
 }
 function renderTeamDraft(){
   if(!proposedTeams){$("teamDraftBoard").innerHTML="";return;}
-  const names=(list)=>list.map(p=>`<div class="squad-row"><span>${escapeHTML(p.name)}</span><small>${escapeHTML(p.position||"Игрок")}</small></div>`).join("");
+  const names=(list)=>list.map(p=>`<div class="squad-row"><span>${escapeHTML(p.name)}</span><small>${escapeHTML(isGoalkeeper(p)?"Вратарь":p.position||"Игрок")}</small></div>`).join("");
   $("teamDraftBoard").innerHTML=`<div class="teams-grid team-draft-grid"><div class="squad red"><h3>🔴 КРАСНАЯ КОМАНДА · ${proposedTeams.red.length}</h3>${names(proposedTeams.red)}</div><div class="squad blue"><h3>🟡 ЖЁЛТАЯ КОМАНДА · ${proposedTeams.yellow.length}</h3>${names(proposedTeams.yellow)}</div></div><p class="admin-hint">Составы сформированы. Нажми «Перенести в запись матча», чтобы использовать их при сохранении результата.</p><button class="primary-btn" type="button" id="transferDraftToMatch">ПЕРЕНЕСТИ В ЗАПИСЬ МАТЧА →</button>`;
   $("transferDraftToMatch").addEventListener("click",()=>{
     if(!isAdmin){showMessage("Сначала войди как администратор в разделе «Админ».");return;}
