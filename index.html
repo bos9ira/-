@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="football-elite-build" content="2026-12-matchday-light">
+<meta name="football-elite-build" content="2026-12-readable-tabs">
 <title>FOOTBALL ELITE | League</title>
 
 <style>
@@ -1592,6 +1592,31 @@ footer{color:#4b6180;background:#f7faff;border-color:#d9e5f7}
 }
 @media (prefers-reduced-motion: reduce) {
   #playerGrid .pc3-card { transition: none; }
+}
+
+/* Light-theme contrast: lineups and statistics */
+#teams .squad-row, #teams .squad-row span { color: #172f54; }
+#teams .squad-row small { color: #455e80; }
+#teams .squad.red h3 { color: #92253f; }
+#teams .squad.blue h3 { color: #755006; }
+#teams .balance-tools { background: #f0f5ff; border-color: #bed0ed; }
+#teams .balance-tools label, #teams .team-participant-picker .picker-item { color: #263f66; }
+#teams .balance-tools select { color: #152e53; background: #fff; }
+#teams .balance-tools option { color: #152e53; background: #fff; }
+#stats .table-wrap table, #stats .table-wrap td { color: #182f53; }
+#stats .table-wrap td.rank, #stats #ratingTable td b { color: #193e9d; }
+#stats #ratingTable tr:nth-child(even) td { background: #f0f5ff; }
+#stats #ratingTable tr:hover td { background: #e8f0ff; }
+#stats thead th { background: #eaf2ff; }
+#stats .table-wrap { min-width: 0; border-radius: 9px; }
+#teamPreviewModal .team-preview-table td { color: #182f53; }
+#teamPreviewModal .team-preview-table td.team-preview-diff { color: #193e9d; }
+#teamPreviewModal .team-preview-note { color: #415b80; }
+@media (max-width: 600px) {
+  #stats .table-wrap table { min-width: 0; }
+  #stats .table-wrap th, #stats .table-wrap td { padding: 10px 5px; }
+  #stats .table-wrap th { letter-spacing: 0; font-size: 10px; white-space: normal; }
+  #stats .table-wrap th:nth-child(2), #stats .table-wrap td:nth-child(2) { overflow-wrap: anywhere; }
 }
 
 </style>
